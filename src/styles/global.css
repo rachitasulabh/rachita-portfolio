@@ -764,13 +764,41 @@ body:has(.proj) .top {
 .play:not(.for-sound):focus-visible {
   background: rgb(0 0 0 / 0.22);
 }
-/* the usual case: the film is already playing muted, so only a small label in the corner (the whole film takes the click) */
+.play svg {
+  display: none;
+}
+/* the usual case: the film is already playing, so only a speaker symbol in the corner (the whole film takes the click) */
 .play.for-sound {
   place-items: start end;
-  padding: 12px 14px;
-  font-size: 13px;
-  font-weight: 500;
-  background: linear-gradient(rgb(0 0 0 / 0.4), transparent 64px);
+  padding: 12px;
+  background: none;
+}
+.play.for-sound span {
+  display: none;
+}
+.play.for-sound svg {
+  display: block;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.4);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.play .cone {
+  fill: currentColor;
+}
+.play:not(.sound-on) .on,
+.play.sound-on .off {
+  display: none;
+}
+.play.for-sound:hover svg,
+.play.for-sound:focus-visible svg {
+  background: rgb(0 0 0 / 0.6);
 }
 /* room after the last film so it can line up with the title */
 .strip-end {

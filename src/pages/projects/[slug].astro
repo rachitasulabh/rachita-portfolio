@@ -2,8 +2,8 @@
 /**
  * Project page: the title, an Info toggle and the year above a horizontal row of films with
  * captions. Only the current film (the one lined up with the title) plays; the rest wait paused on
- * their first frame. It plays by itself, muted, with a small "Play" in the corner; clicking the film
- * turns the sound on, for it and every film after it. One scroll of the wheel or trackpad steps to
+ * their first frame. It plays by itself, muted, with a speaker symbol in the corner; clicking the film
+ * turns the sound on or off, for it and every film after it. One scroll of the wheel or trackpad steps to
  * the next film, which slides into first place and starts playing; the arrow keys and clicking a
  * waiting film do the same. "Info" opens the description above the title.
  *
@@ -72,7 +72,12 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
             )}
             {!('pic' in f && f.pic) && !('src' in f) && (
               <button class="play" type="button" hidden>
-                Play
+                <span>Play</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path class="cone" d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" />
+                  <path class="on" d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.6a7.6 7.6 0 0 1 0 10.8" />
+                  <path class="off" d="M15.5 9.5l5 5M20.5 9.5l-5 5" />
+                </svg>
               </button>
             )}
             {f.caption && <p class="cap">{f.caption}</p>}
@@ -157,8 +162,13 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
     else return;
     e.preventDefault();
   });
-  // Clicking a waiting film brings it forward.
-  films.forEach((f, i) => f.addEventListener('click', () => !phone.matches && i !== current && go(i)));
+  // Clicking a waiting film brings it forward; clicking the current one turns the sound on or off.
+  films.forEach((f, i) =>
+    f.addEventListener('click', () => {
+      if (i === current) videoOf(i) && toggleSound();
+      else if (!phone.matches) go(i);
+    })
+  );
 
   // One scroll of a wheel or trackpad steps exactly one film. A trackpad flick keeps sending
   // wheel events for a while; they all count as the same scroll until they stop.
@@ -217,20 +227,23 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
   // the font is still loading leaves the first film scrolled partly under the title.
   document.fonts.ready.then(() => requestAnimationFrame(() => document.documentElement.classList.add('snap-films')));
 
-  // ---- Play ----
+  // ---- sound ----
   // Browsers only allow sound once the visitor has clicked, tapped or pressed a key on the page, so
-  // the films play muted from the start, with a small "Play" on the current one that turns the sound
-  // on. After that click or tap each film plays with sound as it becomes current.
-  // `started` turns false only when the browser refuses to play at all; "Play" then starts the film too.
+  // the films play muted from the start. The speaker symbol on the current film shows whether the sound
+  // is on; the choice carries over to each film as it becomes current.
+  // `started` turns false only when the browser refuses to play at all; the film then says "Play" instead.
   let started = true;
   let sound = false;
-  const playBtns = films.map((f) => f.querySelector<HTMLButtonElement>('.play'));
+  const soundBtns = films.map((f) => f.querySelector<HTMLButtonElement>('.play'));
 
-  function showPlay() {
-    playBtns.forEach((b, i) => {
+  function showButton() {
+    soundBtns.forEach((b, i) => {
       if (!b) return;
-      b.hidden = (started && sound) || stillsOnly || i !== current;
+      b.hidden = stillsOnly || i !== current;
       b.classList.toggle('for-sound', started);
+      b.classList.toggle('sound-on', sound);
+      if (started) b.setAttribute('aria-label', sound ? 'Turn sound off' : 'Turn sound on');
+      else b.removeAttribute('aria-label');
     });
   }
 
@@ -246,7 +259,7 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
         sound = false; // no sound without another tap: carry on muted and offer it again
         start(v);
       } else started = false; // iPhones in Low Power Mode: no video at all without a tap, so offer Play
-      showPlay();
+      showButton();
     }
   }
 
@@ -261,14 +274,16 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
         v.muted = true;
       }
     });
-    showPlay();
+    showButton();
     // warm up the next film so stepping forward is quick
     setTimeout(() => prepare(videoOf(current + 1)), 400);
   }
 
-  function begin() {
-    if (started && sound) return;
-    started = sound = true;
+  function toggleSound() {
+    if (stillsOnly) return;
+    sound = !started || !sound;
+    started = true;
+    if (!sound) return syncPlayback();
     // iPhones and iPads allow sound per video, and only for ones touched by code during a tap, so
     // this tap has to cover the films still waiting too.
     videos.forEach((v) => {
@@ -280,9 +295,6 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
     });
     syncPlayback();
   }
-  playBtns.forEach((b) => b?.addEventListener('click', begin));
-  // Clicking or tapping the current film also starts it.
-  films.forEach((f, i) => f.addEventListener('click', () => i === current && videoOf(i) && begin()));
 
   // Films near the screen load their first frame so the waiting ones aren't blank.
   const seen = new IntersectionObserver(
