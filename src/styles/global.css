@@ -6,6 +6,10 @@
   --rec: #ff3b2f; /* the camera's tally light: marks what is playing */
   --gut: clamp(16px, 4vw, 48px);
   --fade: 0.9s;
+  /* body text, and headings. ABC Favorit is a licensed font: until its web font files are added
+     (an @font-face named 'ABC Favorit'), headings show in Inter. */
+  --font-body: Inter, 'Helvetica Neue', Arial, sans-serif;
+  --font-head: 'ABC Favorit', var(--font-body);
   color-scheme: dark;
 }
 *,
@@ -22,7 +26,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 400 17px/1.55 Archivo, 'Helvetica Neue', Arial, sans-serif;
+  font: 400 17px/1.55 var(--font-body);
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
@@ -50,6 +54,18 @@ ol {
 :focus-visible {
   outline: 2px solid var(--rec);
   outline-offset: 4px;
+}
+
+/* everything that reads as a heading: the header bar, page and project titles, section labels */
+h1,
+h2,
+h3,
+.top,
+.mail,
+.aboutlabel,
+.wt,
+.pt {
+  font-family: var(--font-head);
 }
 
 /* ---------- header ---------- */
@@ -120,7 +136,6 @@ ol {
   .top nav a {
     font-size: 40px;
     font-weight: 600;
-    font-stretch: 70%;
   }
   .nav-open .top nav {
     opacity: 1;
@@ -143,7 +158,6 @@ ol {
   .top.compact nav a {
     font-size: 15px;
     font-weight: 400;
-    font-stretch: 100%;
     visibility: visible;
   }
 }
@@ -214,7 +228,6 @@ ol {
 .intro h1 {
   font-size: clamp(56px, 11vw, 150px);
   font-weight: 800;
-  font-stretch: 62%;
   line-height: 0.9;
   letter-spacing: -0.015em;
   margin-block: 8px 16px;
@@ -255,7 +268,6 @@ ol {
 .project h2 {
   font-size: clamp(44px, 7.5vw, 104px);
   font-weight: 800;
-  font-stretch: 62%;
   line-height: 0.92;
   letter-spacing: -0.01em;
   margin-block: 10px 12px;
@@ -352,7 +364,6 @@ ol {
   margin-top: 18px;
   font-size: clamp(34px, 7.5vw, 104px);
   font-weight: 800;
-  font-stretch: 62%;
   line-height: 1;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.12em;
