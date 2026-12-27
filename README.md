@@ -98,7 +98,8 @@ three read the bucket's `projects/1/`, `projects/2/` and `projects/3/` folders (
 
 ## Project pages on phones
 
-The title and Info stay pinned to the top of the screen and the films scroll underneath, one per swipe.
+The title and Info stay pinned to the top of the screen and the films scroll underneath, one per swipe
+(or one per scroll of the wheel or trackpad, in a narrow window on a computer).
 The film right under the title plays by itself and the others wait. Browsers only allow sound after a tap,
 so it starts muted with a small "Play" in the corner; after that tap every film plays with sound.
 Computers and iPads are different: the films sit in a row and nothing plays until "Play" is clicked.

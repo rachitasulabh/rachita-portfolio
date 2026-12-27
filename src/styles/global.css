@@ -816,6 +816,7 @@ body:has(.proj) .top {
   }
   .pinfo p {
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
   /* closed, Info still takes up its space, so opening it fills the gap and the films stay put */
   .pinfo[hidden] {
@@ -837,8 +838,8 @@ body:has(.proj) .top {
     display: none;
   }
 }
-/* one swipe, one film; touch only, as snapping fights the smooth wheel scrolling */
-@media (max-width: 700px) and (hover: none) {
+/* one swipe, one film (the wheel steps through them in the page's script) */
+@media (max-width: 700px) {
   html.snap-films {
     scroll-snap-type: y mandatory;
   }
