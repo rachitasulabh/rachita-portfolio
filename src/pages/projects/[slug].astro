@@ -5,8 +5,11 @@
  * that film with sound, and from then on each film plays with sound as it becomes current. Only the
  * current film (the one lined up with the title) plays; the rest wait paused on their first frame. One scroll of the wheel or trackpad steps to the next
  * film, which slides into first place and starts playing; the arrow keys and clicking a waiting film
- * do the same. On phones the films stack and the one in the middle of the screen plays. "Info" opens the description above the title;
- * on phones its space is kept free while closed, so the films never move.
+ * do the same. "Info" opens the description above the title.
+ *
+ * On phones the title and Info stay pinned to the top half of the screen and the films scroll
+ * underneath: one swipe brings the next film up against the title. The film there plays by itself, without
+ * sound until the first tap (browsers insist). Info's space is kept free while closed, so the films never move.
  */
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
@@ -92,19 +95,16 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
   const phone = matchMedia('(max-width: 700px)'); // films stack and the page scrolls
 
   // ---- which film is current ----
-  // Wide screens: the film lined up with the title. Phones: the film nearest the middle of the screen.
+  // Wide screens: the film lined up with the title. Phones: the film right under the pinned title.
   let current = 0;
   let steering = false; // true while go() scrolls the row, so passing films don't take over
+  const head = main.querySelector<HTMLElement>('.proj-head')!;
   const startOf = (i: number) => films[i].offsetLeft - films[0].offsetLeft;
 
   function nearest() {
     if (phone.matches) {
-      if (scrollY < 40) return 0; // the top of the page: the first film, even if the second sits nearer the middle
-      const mid = innerHeight / 2;
-      const dist = (f: HTMLElement) => {
-        const r = f.getBoundingClientRect();
-        return Math.abs(r.top + r.height / 2 - mid);
-      };
+      const spot = head.getBoundingClientRect().bottom;
+      const dist = (f: HTMLElement) => Math.abs(f.getBoundingClientRect().top - spot);
       return films.reduce((best, f, i) => (dist(f) < dist(films[best]) ? i : best), 0);
     }
     const x = strip.scrollLeft;
@@ -116,25 +116,38 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
     syncPlayback();
   }
 
-  // After any scroll settles (a drag, a swipe, the page on phones), the film in place becomes current.
+  function follow() {
+    const i = nearest();
+    if (i !== current) setCurrent(i);
+  }
+
+  // After any scroll settles (a drag, a swipe), the film in place becomes current.
   let settle = 0;
   function onScroll() {
     clearTimeout(settle);
     settle = window.setTimeout(() => {
       steering = false;
-      const i = nearest();
-      if (i !== current) setCurrent(i);
+      follow();
     }, steering ? 160 : 120);
   }
   strip.addEventListener('scroll', onScroll, { passive: true });
-  addEventListener('scroll', () => phone.matches && onScroll(), { passive: true });
+  // Phones scroll the page, and a film takes over as soon as it is the nearest to the title.
+  addEventListener(
+    'scroll',
+    () => {
+      if (!phone.matches) return;
+      if (!steering) follow();
+      onScroll();
+    },
+    { passive: true }
+  );
 
   function go(i: number, behavior: ScrollBehavior = 'smooth') {
     const target = Math.max(0, Math.min(films.length - 1, i));
     if (target === current) return;
     steering = true;
     setCurrent(target); // the new film starts playing as it slides into place
-    if (phone.matches) films[target].scrollIntoView({ block: 'center', behavior });
+    if (phone.matches) films[target].scrollIntoView({ block: 'start', behavior });
     else strip.scrollTo({ left: startOf(target), behavior });
     onScroll(); // in case nothing needs to scroll
   }
@@ -179,8 +192,9 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
   }
 
   // ---- fit: the page is one screen tall; films get whatever height the title (and Info) leave ----
-  const head = main.querySelector<HTMLElement>('.proj-head')!;
   function fit() {
+    // where films stop on phones: right under the pinned title (see global.css)
+    document.documentElement.style.setProperty('--head', `${head.offsetHeight}px`);
     if (phone.matches) return main.style.removeProperty('--fit');
     const cs = getComputedStyle(main);
     const room = innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - head.offsetHeight;
@@ -189,23 +203,42 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
   new ResizeObserver(fit).observe(head);
   addEventListener('resize', fit);
   fit();
+  // Swipes snap from film to film, but only once the title has its final height: snapping while
+  // the font is still loading leaves the first film scrolled partly under the title.
+  document.fonts.ready.then(() => requestAnimationFrame(() => document.documentElement.classList.add('snap-films')));
 
   // ---- Play ----
   // Browsers only allow sound once the visitor has clicked, tapped or pressed a key on the page.
-  // So nothing plays until "Play" (shown on the current film) is clicked; after that each film
+  // Wide screens: nothing plays until "Play" (shown on the current film) is clicked. Phones: the films play
+  // muted from the start, with "Tap for sound" on the current one. After that click or tap each film
   // plays with sound as it becomes current.
-  let started = false;
+  let started = phone.matches;
+  let sound = false;
   const playBtns = films.map((f) => f.querySelector<HTMLButtonElement>('.play'));
 
   function showPlay() {
-    playBtns.forEach((b, i) => b && (b.hidden = started || stillsOnly || i !== current));
+    playBtns.forEach((b, i) => {
+      if (!b) return;
+      b.hidden = (started && sound) || stillsOnly || i !== current;
+      b.textContent = started ? 'Tap for sound' : 'Play';
+      b.classList.toggle('for-sound', started);
+    });
   }
 
-  function start(v: HTMLVideoElement) {
+  async function start(v: HTMLVideoElement) {
     prepare(v);
     if (!started || stillsOnly || document.hidden) return;
-    v.muted = false;
-    v.play().catch(() => {});
+    v.muted = !sound;
+    try {
+      await v.play();
+    } catch (e) {
+      if ((e as DOMException).name !== 'NotAllowedError' || v !== videoOf(current)) return;
+      if (sound) {
+        sound = false; // no sound without another tap: carry on muted and offer it again
+        start(v);
+      } else started = false; // iPhones in Low Power Mode: no video at all without a tap, so offer Play
+      showPlay();
+    }
   }
 
   /** Only the current film plays; every other film is paused (and silent). */
@@ -225,8 +258,17 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
   }
 
   function begin() {
-    if (started) return;
-    started = true;
+    if (started && sound) return;
+    started = sound = true;
+    // iPhones and iPads allow sound per video, and only for ones touched by code during a tap, so
+    // this tap has to cover the films still waiting too.
+    videos.forEach((v) => {
+      if (v === videoOf(current)) return;
+      if (!v.dataset.ready) return v.load(); // has no sources yet, so nothing is downloaded
+      v.muted = true;
+      v.play().catch(() => {});
+      v.pause();
+    });
     syncPlayback();
   }
   playBtns.forEach((b) => b?.addEventListener('click', begin));
@@ -249,6 +291,14 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
   setCurrent(phone.matches ? nearest() : 0);
   holdCurrent(); // a reload can restore an old scroll position in the row
 
+  // Turning the phone can switch between the two layouts: stay on the same film.
+  phone.addEventListener('change', () => {
+    fit();
+    holdCurrent();
+    if (phone.matches) films[current].scrollIntoView({ block: 'start', behavior: 'instant' });
+    onScroll();
+  });
+
   // ---- Info ----
   const info = main.querySelector<HTMLElement>('.pinfo')!;
   const infoBtn = main.querySelector<HTMLButtonElement>('.pinfo-btn')!;
@@ -262,7 +312,7 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
   infoBtn.addEventListener('click', () => setInfo(info.hidden));
   info.querySelector('.pinfo-x')!.addEventListener('click', () => {
     setInfo(false);
-    infoBtn.focus();
+    infoBtn.focus({ preventScroll: true });
   });
   addEventListener('keydown', (e) => e.key === 'Escape' && !info.hidden && setInfo(false));
 </script>

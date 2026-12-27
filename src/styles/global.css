@@ -746,38 +746,67 @@ body:has(.proj) .top {
 .play[hidden] {
   display: none;
 }
-.play:hover,
-.play:focus-visible {
+.play:not(.for-sound):hover,
+.play:not(.for-sound):focus-visible {
   background: rgb(0 0 0 / 0.22);
+}
+/* phones: the film is already playing, so only a small label in the corner (the whole film takes the tap) */
+.play.for-sound {
+  place-items: start end;
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  background: linear-gradient(rgb(0 0 0 / 0.4), transparent 64px);
 }
 /* room after the last film so it can line up with the title */
 .strip-end {
   flex: none;
   width: max(0px, calc(100vw - var(--fl) - 2 * var(--gut) - var(--gap)));
 }
-/* phones: the films stack and the page scrolls */
+/* phones: the title and Info stay pinned while the films, stacked, scroll up underneath */
 @media (max-width: 700px) {
-  .proj {
-    justify-content: flex-start;
-    padding-top: 96px;
-    height: auto;
-    min-height: 100svh;
-    overflow: visible;
+  html:has(.proj) {
+    scroll-padding-top: 0; /* .film below says where scrolling stops */
   }
-  .pinfo {
+  .proj {
+    --film: calc(100vw - 2 * var(--gut));
+    display: block;
+    height: auto;
+    overflow: visible;
+    /* room after the last film so it can reach the title too */
+    padding: 0 0 max(20px, calc(100lvh - var(--head, 50svh) - var(--film) / (var(--ar-last, 16 / 9))));
+  }
+  .proj-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
     width: auto;
+    margin: 0;
+    padding: 96px var(--gut) 20px;
+    background: var(--bg);
+    /* on short phones a long description scrolls in its box, so a whole film always fits below */
+    max-height: max(260px, calc(100svh - var(--film) / (var(--ar-first, 16 / 9)) - 20px));
+  }
+  .proj-head > * {
+    flex: none;
+  }
+  .proj-head > .pinfo {
+    flex: 0 1 auto;
+    display: flex;
+    width: auto;
+    min-height: 0;
     max-height: none;
-    overflow: visible; /* nothing to scroll, and it would clip the close button */
+    overflow: visible; /* the text scrolls, not the box: it would clip the close button */
+  }
+  .pinfo p {
+    overflow-y: auto;
   }
   /* closed, Info still takes up its space, so opening it fills the gap and the films stay put */
   .pinfo[hidden] {
-    display: block;
     visibility: hidden;
     animation: none;
-  }
-  .proj-head {
-    width: auto;
-    margin-right: var(--gut);
   }
   .strip {
     flex-direction: column;
@@ -787,9 +816,21 @@ body:has(.proj) .top {
     width: 100%;
     height: auto;
     aspect-ratio: var(--ar, 16 / 9);
+    /* stops right under the pinned block; --head is that block's height, set by the page's script */
+    scroll-margin-top: var(--head, 50svh);
   }
   .strip-end {
     display: none;
+  }
+}
+/* one swipe, one film; touch only, as snapping fights the smooth wheel scrolling */
+@media (max-width: 700px) and (hover: none) {
+  html.snap-films {
+    scroll-snap-type: y mandatory;
+  }
+  .film {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
 }
 @media (prefers-reduced-motion: reduce) {
