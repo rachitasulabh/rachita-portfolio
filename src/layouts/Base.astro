@@ -32,6 +32,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..800&display=swap"
     />
+    {/* Switzer, for headings. Loaded from Fontshare rather than kept in this public repo. */}
+    <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://api.fontshare.com/v2/css?f[]=switzer@400,600,700,800&display=swap"
+    />
   </head>
   <body>
     <slot />
