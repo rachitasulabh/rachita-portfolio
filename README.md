@@ -96,6 +96,13 @@ three read the bucket's `projects/1/`, `projects/2/` and `projects/3/` folders (
   brings the next one up; the rest are black and white. iPhones in Low Power Mode refuse to start videos,
   so there the same MP4 is shown as a moving picture, which Safari allows.
 
+## Project pages on phones
+
+The title and Info stay pinned to the top of the screen and the films scroll underneath, one per swipe.
+The film right under the title plays by itself and the others wait. Browsers only allow sound after a tap,
+so it starts muted with "Tap for sound" in the corner; after that tap every film plays with sound.
+Computers and iPads are different: the films sit in a row and nothing plays until "Play" is clicked.
+
 ## How the scroll switch works
 
 `src/components/VideoScenes.astro`: one fixed `<video>` per scene stacked behind the
