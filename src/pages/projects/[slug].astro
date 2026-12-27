@@ -210,7 +210,7 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
   // ---- Play ----
   // Browsers only allow sound once the visitor has clicked, tapped or pressed a key on the page.
   // Wide screens: nothing plays until "Play" (shown on the current film) is clicked. Phones: the films play
-  // muted from the start, with "Tap for sound" on the current one. After that click or tap each film
+  // muted from the start, with a small "Play" on the current one that turns the sound on. After that click or tap each film
   // plays with sound as it becomes current.
   let started = phone.matches;
   let sound = false;
@@ -220,7 +220,6 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
     playBtns.forEach((b, i) => {
       if (!b) return;
       b.hidden = (started && sound) || stillsOnly || i !== current;
-      b.textContent = started ? 'Tap for sound' : 'Play';
       b.classList.toggle('for-sound', started);
     });
   }
