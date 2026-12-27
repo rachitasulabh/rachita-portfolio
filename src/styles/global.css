@@ -739,7 +739,7 @@ body:has(.proj) .top {
   text-shadow: 0 1px 8px rgb(0 0 0 / 0.35);
   pointer-events: none;
 }
-/* "Play" over the current film until the first click */
+/* "Play" over the current film until the first click, when the browser won't start films by itself */
 .play {
   position: absolute;
   inset: 0;
@@ -764,7 +764,7 @@ body:has(.proj) .top {
 .play:not(.for-sound):focus-visible {
   background: rgb(0 0 0 / 0.22);
 }
-/* phones: the film is already playing, so only a small label in the corner (the whole film takes the tap) */
+/* the usual case: the film is already playing muted, so only a small label in the corner (the whole film takes the click) */
 .play.for-sound {
   place-items: start end;
   padding: 12px 14px;

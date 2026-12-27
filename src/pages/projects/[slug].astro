@@ -1,15 +1,15 @@
 ---
 /**
  * Project page: the title, an Info toggle and the year above a horizontal row of films with
- * captions. The page opens with every film paused and "Play" over the first one; clicking it starts
- * that film with sound, and from then on each film plays with sound as it becomes current. Only the
- * current film (the one lined up with the title) plays; the rest wait paused on their first frame. One scroll of the wheel or trackpad steps to the next
- * film, which slides into first place and starts playing; the arrow keys and clicking a waiting film
- * do the same. "Info" opens the description above the title.
+ * captions. Only the current film (the one lined up with the title) plays; the rest wait paused on
+ * their first frame. It plays by itself, muted, with a small "Play" in the corner; clicking the film
+ * turns the sound on, for it and every film after it. One scroll of the wheel or trackpad steps to
+ * the next film, which slides into first place and starts playing; the arrow keys and clicking a
+ * waiting film do the same. "Info" opens the description above the title.
  *
  * On phones the title and Info stay pinned to the top half of the screen and the films scroll
- * underneath: one swipe (or one scroll, in a narrow window on a computer) brings the next film up against the title. The film there plays by itself, without
- * sound until the first tap (browsers insist). Info's space is kept free while closed, so the films never move.
+ * underneath: one swipe (or one scroll, in a narrow window on a computer) brings the next film up
+ * against the title. Info's space is kept free while closed, so the films never move.
  */
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
@@ -218,11 +218,11 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
   document.fonts.ready.then(() => requestAnimationFrame(() => document.documentElement.classList.add('snap-films')));
 
   // ---- Play ----
-  // Browsers only allow sound once the visitor has clicked, tapped or pressed a key on the page.
-  // Wide screens: nothing plays until "Play" (shown on the current film) is clicked. Phones: the films play
-  // muted from the start, with a small "Play" on the current one that turns the sound on. After that click or tap each film
-  // plays with sound as it becomes current.
-  let started = phone.matches;
+  // Browsers only allow sound once the visitor has clicked, tapped or pressed a key on the page, so
+  // the films play muted from the start, with a small "Play" on the current one that turns the sound
+  // on. After that click or tap each film plays with sound as it becomes current.
+  // `started` turns false only when the browser refuses to play at all; "Play" then starts the film too.
+  let started = true;
   let sound = false;
   const playBtns = films.map((f) => f.querySelector<HTMLButtonElement>('.play'));
 
